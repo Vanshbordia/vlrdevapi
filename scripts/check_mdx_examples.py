@@ -182,8 +182,11 @@ class HTTPCache:
             self._throttle()
         self.live_fetches += 1
         resp = orig_get(client, url, **kwargs)
-        if resp.status_code == 200 and self.mode in ("record", "live"):
-            self._store(key, resp.text, to_disk=not dynamic)
+        if resp.status_code == 200:
+            # Dynamic pages are never written to disk, but they must still be
+            # kept in memory: otherwise replay refetches the same `/matches`,
+            # `/events`, etc. for every example that uses them.
+            self._store(key, resp.text, to_disk=self.mode == "record" and not dynamic)
         return resp
 
 
@@ -403,6 +406,17 @@ async def exec_sync(code: str, timeout: float) -> tuple[bool, str, float]:
 # Runner
 # ---------------------------------------------------------------------------
 
+def execution_key(code: str) -> str:
+    """Hash a normalized code block so identical examples run only once.
+
+    The docs are translated into several languages, and most Python examples
+    are byte-for-byte identical across those translations. Re-executing them
+    only repeats the same HTTP fetches (which are rate-limited in warm mode),
+    so the outcome is cached by the exact code text within each phase.
+    """
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
 def has_skip_marker(code: str) -> bool:
     return any(line.strip().startswith("# doc-check: skip") for line in code.splitlines())
 
@@ -443,6 +457,10 @@ async def execute_blocks(
     results are recorded and validated.
     """
     print(f"=== Phase: {label} ===")
+    # Keyed by exact normalized code; identical examples in translated docs
+    # reuse the first execution instead of re-fetching the same pages.
+    executed: dict[str, tuple[bool, str, float]] = {}
+
     for i, r in enumerate(results):
         code = r.code
 
@@ -454,24 +472,32 @@ async def execute_blocks(
         if has_skip_marker(code):
             continue
 
-        if is_async(code):
-            run_ok, run_msg, dur = await exec_async(code, timeout)
+        key = execution_key(code)
+        cached = executed.get(key)
+        if cached is not None:
+            run_ok, run_msg, dur = cached
+            duplicate = True
         else:
-            run_ok, run_msg, dur = await exec_sync(code, timeout)
+            if is_async(code):
+                run_ok, run_msg, dur = await exec_async(code, timeout)
+            else:
+                run_ok, run_msg, dur = await exec_sync(code, timeout)
 
-        # Blocks marked `# doc-check: allow-empty` may legitimately print
-        # nothing (e.g. a filtered loop over live data that matched no rows).
-        # They still fail on exceptions and timeouts.
-        run_ok, run_msg = apply_allow_empty(code, run_ok, run_msg)
+            # Blocks marked `# doc-check: allow-empty` may legitimately print
+            # nothing (e.g. a filtered loop over live data that matched no rows).
+            # They still fail on exceptions and timeouts.
+            run_ok, run_msg = apply_allow_empty(code, run_ok, run_msg)
+            executed[key] = (run_ok, run_msg, dur)
+            duplicate = False
 
         if record_results:
             results[i] = Result(
                 r.file, r.code, r.syntax_ok, r.syntax_error, r.imports_ok,
                 r.import_errors, run_ok, run_msg, dur,
             )
-            tag = "OK" if run_ok else "FAIL"
+            tag = "DUP" if duplicate else ("OK" if run_ok else "FAIL")
         else:
-            tag = "warm-ok" if run_ok else "warm-err"
+            tag = "warm-dup" if duplicate else ("warm-ok" if run_ok else "warm-err")
 
         print(f"  {tag} ({dur:.1f}s)  {r.file}")
         if record_results:
@@ -642,16 +668,18 @@ def main():
     cache = HTTPCache(fixtures_dir=fixtures_dir, mode="replay")
     stats = RunStats()
 
-    log_lines: list[str] = []
+    # Write the log incrementally so a long warm phase can be followed live.
+    log_file = open(args.log, "w", encoding="utf-8") if args.log else None  # noqa: SIM115
 
     # Override print in the check module's namespace
     import builtins
     orig_print = builtins.print
-    _log_lines = log_lines
 
     def tee_print(*args2, **kwargs):
         text = " ".join(str(a) for a in args2)
-        _log_lines.append(text)
+        if log_file is not None:
+            log_file.write(text + "\n")
+            log_file.flush()
         kwargs.setdefault('flush', True)
         try:
             orig_print(*args2, **kwargs)
@@ -670,10 +698,10 @@ def main():
     finally:
         cache.restore()
         builtins.print = orig_print
+        if log_file is not None:
+            log_file.close()
 
     if args.log:
-        with open(args.log, "w", encoding="utf-8") as f:
-            f.writelines(line + "\n" for line in _log_lines)
         orig_print(f"\nLog saved to: {args.log}")
 
     sys.exit(exit_code)

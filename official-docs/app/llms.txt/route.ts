@@ -1,6 +1,7 @@
 import { getPageMarkdownUrl, getBlogEntries, getGuideEntries, source } from '@/lib/source';
 import { llms } from 'fumadocs-core/source';
 import { siteUrl } from '@/lib/shared';
+import { i18n, localeMetadata } from '@/lib/i18n';
 
 export const dynamic = 'force-static';
 
@@ -83,6 +84,24 @@ function withDocMarkdownLinks(index: string) {
     .replace(/^# /, '## ');
 }
 
+/** Label the translated `# Docs` sections so agents can tell the locales apart. */
+function labelLocaleSections(index: string) {
+  const labels = i18n.languages
+    .filter((lang) => lang !== i18n.defaultLanguage)
+    .map((lang) => localeMetadata[lang]?.label)
+    .filter((label): label is string => Boolean(label));
+  let next = 0;
+
+  return index
+    .split('\n')
+    .map((line) =>
+      line === '# Docs' && next < labels.length
+        ? `# Docs (${labels[next++]})`
+        : line,
+    )
+    .join('\n');
+}
+
 export function GET() {
   // Blog and guides are separate MDX collections, so they are not part of the
   // docs page tree that llms(source).index() walks. Add them explicitly.
@@ -97,7 +116,7 @@ export function GET() {
     description: guide.description,
   }));
 
-  const sections = [summary, withDocMarkdownLinks(llms(source).index() as string)];
+  const sections = [summary, labelLocaleSections(withDocMarkdownLinks(llms(source).index() as string))];
 
   if (blog.length) sections.push(linkSection('Blog', 'blog', blog));
   if (guides.length) sections.push(linkSection('Guides', 'guides', guides));

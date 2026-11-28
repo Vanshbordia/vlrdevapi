@@ -43,7 +43,7 @@ Outputs a static site to `out/` via `next export`.
 - **Blog / Guides**: MDX rendered with `react-markdown` + Shiki syntax highlighting + Fumadocs-style code blocks
 - **FAQ**: 6 sections with 43 accordion items, IntersectionObserver text highlighting, FAQPage JSON-LD
 - **Changelog**: Versioned entries with sticky sidebar timeline
-- **JSON-LD**: Organization, WebSite, SoftwareApplication, TechArticle, BreadcrumbList, FAQPage, BlogPosting schemas
+- **JSON-LD**: Organization, WebSite, TechArticle, BreadcrumbList, FAQPage, BlogPosting schemas
 - **Fonts**: Geist (body via `next/font/google`), Articulat CF (headings via CSS `@font-face` from `public/fonts/`)
 - **OG Images**: Route-specific generated images with embedded logo SVG
 - **Sitemap**: Dynamic `sitemap.ts` covering docs, blog, guides, FAQ, changelog

@@ -3,7 +3,7 @@ import { createFromSource } from 'fumadocs-core/search/server';
 
 export const revalidate = false;
 
-export const { staticGET: GET } = createFromSource(source, {
-  // https://docs.orama.com/docs/orama-js/supported-languages
-  language: 'english',
-});
+// Build-time only: `staticGET` writes a single static JSON index to
+// `out/api/search`. The default `multilingual` tokenizer works for every
+// locale, so translated pages stay searchable without any server at runtime.
+export const { staticGET: GET } = createFromSource(source);

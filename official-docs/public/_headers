@@ -9,6 +9,11 @@
   Link: </sitemap.xml>; rel="sitemap"; type="application/xml"
   X-Content-Type-Options: nosniff
 
+# The build-time search index is an extensionless JSON file. Pages otherwise
+# serves it as application/octet-stream.
+/api/search
+  Content-Type: application/json; charset=utf-8
+
 # Search / AI-input / AI-training signal for crawlers. `app/robots.ts`
 # generates robots.txt from the configured site origin; this block carries the
 # per-file policy headers it cannot express.
