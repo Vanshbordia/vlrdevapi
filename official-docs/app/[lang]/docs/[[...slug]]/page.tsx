@@ -15,13 +15,11 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { canonicalUrl, gitConfig, siteUrl } from '@/lib/shared';
 import { getOgImage, resolveOgImage } from '@/lib/seo';
 import { project, projectAuthor } from '@/lib/project';
-import { i18n } from '@/lib/i18n';
+import { i18n, localeMetadata } from '@/lib/i18n';
+import { docAlternates, getDocLanguageVariants } from '@/lib/seo-i18n';
+import { LanguageLinks } from '@/components/language-links';
 
-const OG_LOCALES: Record<string, string> = {
-  'pt-br': 'pt_BR',
-  es: 'es_ES',
-  'zh-cn': 'zh_CN',
-};
+export const dynamicParams = false;
 
 export default async function Page(props: {
   params: Promise<{ lang: string; slug?: string[] }>;
@@ -53,7 +51,7 @@ export default async function Page(props: {
     dateModified: page.data.lastModified?.toISOString() ?? new Date().toISOString(),
     author: projectAuthor,
     publisher: { '@id': `${siteUrl}/#organization` },
-    inLanguage: lang,
+    inLanguage: localeMetadata[lang]?.htmlLang ?? lang,
   };
 
   const segmentLabel = (segment: string) =>
@@ -106,6 +104,7 @@ export default async function Page(props: {
         />
       </DocsBody>
       {lastModifiedTime && <PageLastUpdate date={lastModifiedTime} />}
+      <LanguageLinks variants={getDocLanguageVariants(slug ?? [])} current={lang} />
     </DocsPage>
   );
 }
@@ -142,24 +141,18 @@ export async function generateMetadata(
 
   const ogUrl = canonicalUrl(page.url);
   const title = page.data.title;
-  const enPage = source.getPage(slug, 'en');
 
   return {
     title,
     description: page.data.description,
     alternates: {
       canonical: ogUrl,
-      languages: {
-        en: canonicalUrl(enPage?.url ?? '/docs'),
-        'pt-BR': canonicalUrl(source.getPage(slug, 'pt-br')?.url ?? `/pt-br${enPage?.url ?? '/docs'}`),
-        es: canonicalUrl(source.getPage(slug, 'es')?.url ?? `/es${enPage?.url ?? '/docs'}`),
-        'zh-CN': canonicalUrl(source.getPage(slug, 'zh-cn')?.url ?? `/zh-cn${enPage?.url ?? '/docs'}`),
-      },
+      ...docAlternates(slug ?? []),
     },
     openGraph: {
       type: 'article',
       siteName: project.name,
-      locale: OG_LOCALES[lang] ?? 'en_US',
+      locale: localeMetadata[lang]?.ogLocale ?? 'en_US',
       url: ogUrl,
       title: `${title} | ${project.name}`,
       description: page.data.description,

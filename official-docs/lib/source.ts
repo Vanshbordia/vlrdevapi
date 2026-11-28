@@ -1,9 +1,30 @@
 import { docs, blog, guides } from 'collections/server';
-import { loader } from 'fumadocs-core/source';
+import { createGetUrl, loader, type LoaderPlugin } from 'fumadocs-core/source';
 import { docsContentRoute, docsRoute } from './shared';
 import { icons } from 'lucide-react';
 import { createElement } from 'react';
 import { i18n } from './i18n';
+
+// Fumadocs' `url` option is passed through `normalizeUrl()`, which removes
+// trailing slashes. Cloudflare Pages canonically serves the trailing-slash
+// form (`trailingSlash: true`), so override the *resolved* URL generator via
+// the public LoaderPlugin.config() hook. This keeps page URLs, the page tree
+// (including the RSC payload), search indexes and LLM output consistent with
+// the canonical URLs emitted by the site.
+const baseGetUrl = createGetUrl(docsRoute, i18n);
+
+const trailingSlashUrls: LoaderPlugin = {
+  name: 'trailing-slash-urls',
+  config(config) {
+    return {
+      ...config,
+      url: (slugs, locale) => {
+        const url = baseGetUrl(slugs, locale);
+        return url === '/' ? url : `${url}/`;
+      },
+    };
+  },
+};
 
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
@@ -17,7 +38,7 @@ export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),
   i18n,
-  plugins: [],
+  plugins: [trailingSlashUrls],
 });
 
 export const blogSource = loader({

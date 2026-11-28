@@ -12,9 +12,9 @@ class TestSyncModuleLevel:
         assert result.player_id == 46051
         assert result.total_winnings == 5082
         assert result.total_winnings_currency == "$"
-        assert len(result.placements) == 13
+        assert len(result.placements) == 15
         assert result.placements[0].event_name == (
-            "Challengers 2026: South Asia Split 2"
+            "VCT 2027: Pacific Kickoff - South Asia Qualifier"
         )
 
     def test_curried_placements(self, mock_vlr):

@@ -1,28 +1,12 @@
 import type { MetadataRoute } from 'next'
 import { getBlogEntries, getGuideEntries, source } from '@/lib/source'
 import { canonicalUrl } from '@/lib/shared'
+import { docLanguageMap, localeRootLanguageMap } from '@/lib/seo-i18n'
+import { i18n } from '@/lib/i18n'
 import { latestChangelogDate } from '@/lib/changelog'
+import { MARKETING_ROUTES } from '@/lib/sitemap-data'
 
 export const dynamic = 'force-static'
-
-/**
- * Marketing routes that are not part of a content collection. Kept as a single
- * list so the sitemap, the header and the footer cannot drift apart.
- */
-export const MARKETING_ROUTES: Array<{
-  path: string
-  changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly'
-  priority: number
-}> = [
-  { path: '/blog/', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/guides/', changeFrequency: 'weekly', priority: 0.8 },
-  { path: '/vlr-gg-api/', changeFrequency: 'monthly', priority: 0.9 },
-  { path: '/valorant-esports-api/', changeFrequency: 'monthly', priority: 0.9 },
-  { path: '/valorant-api-python/', changeFrequency: 'monthly', priority: 0.9 },
-  { path: '/valorant-stats-api/', changeFrequency: 'monthly', priority: 0.9 },
-  { path: '/changelog/', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/faq/', changeFrequency: 'monthly', priority: 0.6 },
-]
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const docUrls = source.getPages().map((page) => ({
@@ -30,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: page.data.lastModified,
     changeFrequency: 'weekly' as const,
     priority: page.url.endsWith('/docs') || page.url.endsWith('/docs/') ? 1 : 0.8,
+    alternates: { languages: docLanguageMap(page.slugs) },
   }))
 
   const blogUrls = getBlogEntries().map((post) => ({
@@ -46,6 +31,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }))
 
+  const localeRootUrls = i18n.languages
+    .filter((lang) => lang !== i18n.defaultLanguage)
+    .map((lang) => ({
+      url: canonicalUrl(`/${lang}/`),
+      changeFrequency: 'monthly' as const,
+      priority: 0.9,
+      alternates: { languages: localeRootLanguageMap() },
+    }));
+
   const marketingUrls = MARKETING_ROUTES.map((route) => ({
     url: canonicalUrl(route.path),
     // The changelog carries a real release date; every other marketing page is
@@ -61,8 +55,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: canonicalUrl('/'),
       changeFrequency: 'weekly' as const,
       priority: 1,
+      // The locale landing pages already carry this map; the English root
+      // needs the same links so the hreflang cluster is reciprocal.
+      alternates: { languages: localeRootLanguageMap() },
+    },
+    {
+      url: canonicalUrl('/sitemap/'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
     },
     ...marketingUrls,
+    ...localeRootUrls,
     ...blogUrls,
     ...guideUrls,
     ...docUrls,

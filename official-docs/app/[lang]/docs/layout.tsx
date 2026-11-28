@@ -21,7 +21,7 @@ export default async function Layout({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  if (!i18n.languages.includes(lang as any)) {
+  if (!(i18n.languages as readonly string[]).includes(lang)) {
     notFound();
   }
 

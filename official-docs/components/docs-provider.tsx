@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { SearchProvider } from 'fumadocs-ui/contexts/search';
 import SearchDialog from '@/components/search';
 import { I18nProvider } from 'fumadocs-ui/contexts/i18n';
-import { i18n } from '@/lib/i18n';
+import { i18nProvider } from 'fumadocs-ui/i18n';
+import { translations } from '@/lib/i18n';
 
 /**
  * Search and i18n providers for the documentation routes only.
@@ -20,7 +21,7 @@ export function DocsProvider({
   locale?: string;
 }) {
   return (
-    <I18nProvider {...i18n.provider(locale)}>
+    <I18nProvider {...i18nProvider(translations, locale)}>
       <SearchProvider SearchDialog={SearchDialog} preload={false}>
         {children}
       </SearchProvider>

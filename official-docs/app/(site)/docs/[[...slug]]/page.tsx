@@ -14,7 +14,11 @@ import type { Metadata, ResolvingMetadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { canonicalUrl, gitConfig, siteUrl } from '@/lib/shared';
 import { getOgImage, resolveOgImage } from '@/lib/seo';
+import { docAlternates, getDocLanguageVariants } from '@/lib/seo-i18n';
+import { LanguageLinks } from '@/components/language-links';
 import { project, projectAuthor, projectUrls } from '@/lib/project';
+
+export const dynamicParams = false;
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -101,6 +105,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         />
       </DocsBody>
       {lastModifiedTime && <PageLastUpdate date={lastModifiedTime} />}
+      <LanguageLinks variants={getDocLanguageVariants(params.slug ?? [])} current="en" />
     </DocsPage>
   );
 }
@@ -134,12 +139,7 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>, pa
     description: page.data.description,
     alternates: {
       canonical: ogUrl,
-      languages: {
-        en: canonicalUrl(page.url),
-        'pt-BR': canonicalUrl(source.getPage(params.slug, 'pt-br')?.url ?? `/pt-br${page.url}`),
-        es: canonicalUrl(source.getPage(params.slug, 'es')?.url ?? `/es${page.url}`),
-        'zh-CN': canonicalUrl(source.getPage(params.slug, 'zh-cn')?.url ?? `/zh-cn${page.url}`),
-      },
+      ...docAlternates(params.slug ?? []),
     },
     openGraph: {
       type: 'article',

@@ -62,8 +62,11 @@ class TestUpcoming:
 
         result = vlrdevapi.series.info(784392)
         assert result.series_id == 784392
-        assert result.status == "upcoming"
+        # The fixture was captured while this series was upcoming; it has since
+        # finished, so two maps are now played and only the last is unplayed.
+        assert result.status == "completed"
         assert result.best_of == 3
         assert len(result.games) == 3
-        assert all(game.map_name == "TBD" and game.played is False for game in result.games)
+        assert [game.map_name for game in result.games] == ["Abyss", "Sunset", "Bind"]
+        assert [game.played for game in result.games] == [True, True, False]
 

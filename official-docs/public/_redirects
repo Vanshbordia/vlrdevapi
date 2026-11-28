@@ -27,6 +27,10 @@
 # Cloudflare Pages validates this file at deploy time, so a malformed rule
 # fails the Pages build rather than shipping.
 
+# Static search: `trailingSlash: true` can produce the slash form, but the
+# exported file is `/api/search` (without a slash).
+/api/search/  /api/search  301
+
 /docs/api/teams/completed-matches  /docs/reference/team/completed-matches/  301
 /docs/api/teams/completed-matches/  /docs/reference/team/completed-matches/  301
 /docs/api/teams/upcoming-matches  /docs/reference/team/upcoming-matches/  301

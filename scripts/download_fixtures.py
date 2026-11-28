@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from pathlib import Path
 
 import httpx
@@ -6,6 +7,11 @@ import httpx
 BASE_URL = "https://www.vlr.gg"
 FIXTURES_DIR = Path(__file__).parent.parent / "tests" / "test_html"
 DELAY = 0.5
+
+# By default the script only fills in fixtures that are missing. Pass
+# `--force` to refresh every fixture with the latest data from vlr.gg; a
+# failed request keeps the existing file rather than deleting it.
+FORCE = "--force" in sys.argv
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36",
@@ -586,7 +592,7 @@ async def _download_news_last_page(client: httpx.AsyncClient) -> None:
     """Dynamically determine and download the last news page."""
     out = FIXTURES_DIR / "news" / "news_last_page.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    if out.exists():
+    if out.exists() and not FORCE:
         print("SKIP (exists) news/news_last_page.html")
         return
 
@@ -620,7 +626,7 @@ async def download_all():
             out = FIXTURES_DIR / filename
             out.parent.mkdir(parents=True, exist_ok=True)
 
-            if out.exists():
+            if out.exists() and not FORCE:
                 print(f"[{i}/{total}] SKIP (exists) {filename}")
                 continue
 
