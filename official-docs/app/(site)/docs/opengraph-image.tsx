@@ -10,7 +10,7 @@ export const dynamic = 'force-static'
 /**
  * Social card for the documentation section.
  *
- * The docs pages live behind an optional catch-all (`app/docs/[[...slug]]`),
+ * The docs pages live behind an optional catch-all (`app/(site)/docs/[[...slug]]`),
  * and a catch-all segment has to be the last part of a URL. A per-page
  * `opengraph-image` file inside that segment would therefore never become a
  * route. The card lives one level up, in the `/docs` segment, and is inherited

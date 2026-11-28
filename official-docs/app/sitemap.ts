@@ -55,6 +55,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: canonicalUrl('/'),
       changeFrequency: 'weekly' as const,
       priority: 1,
+      // The locale landing pages already carry this map; the English root
+      // needs the same links so the hreflang cluster is reciprocal.
+      alternates: { languages: localeRootLanguageMap() },
     },
     {
       url: canonicalUrl('/sitemap/'),

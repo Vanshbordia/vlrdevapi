@@ -28,7 +28,7 @@ Outputs a static site to `out/` via `next export`.
 | `app/(home)/guides/` | Guides listing + `[slug]` detail (TOC, CTA) |
 | `app/(home)/faq/` | FAQ with accordion + JSON-LD |
 | `app/(home)/changelog/` | Changelog with sticky timeline |
-| `app/docs/[[...slug]]` | Fumadocs documentation pages |
+| `app/(site)/docs/[[...slug]]` | Fumadocs documentation pages (public URL is still `/docs/`) |
 | `app/opengraph-image.tsx` + per-route OG images | Route-level OG images via `next/og` |
 
 ### Content

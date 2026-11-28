@@ -10,6 +10,46 @@ export interface LanguageVariant {
   href: string;
 }
 
+/** Escape a locale code before using it in a regular expression. */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Does the source file carry the suffix Fumadocs uses for `lang`? */
+function hasLocaleFileSuffix(file: string, lang: string): boolean {
+  return new RegExp(`\\.${escapeRegExp(lang)}\\.[^.]+$`).test(file);
+}
+
+/**
+ * Check whether a page resolved for `lang` really has content in that locale.
+ *
+ * Fumadocs' loader inherits `defaultLanguage` files into every locale because
+ * `fallbackLanguage` is omitted in `lib/i18n.ts`. A successful
+ * `getPage(slugs, lang)` therefore isn't proof of a translation: an English-only
+ * page is returned as if it were Spanish/Portuguese/Chinese. `page.path` is
+ * locale-neutral in the loader's virtual file system, so use the original
+ * source filename (`absolutePath`) instead. `$` files are authored once for
+ * every locale and count as translated.
+ */
+function isTranslationFor(
+  page: { absolutePath?: string; path: string },
+  lang: string,
+): boolean {
+  const file = (page.absolutePath ?? page.path).split(/[\\/]/).pop() ?? '';
+
+  if (hasLocaleFileSuffix(file, '$')) return true;
+
+  if (lang === i18n.defaultLanguage) {
+    // English is the un-suffixed file (`page.mdx`); an explicit `.en.` file
+    // is valid too, but another locale's file is not.
+    return !i18n.languages.some(
+      (other) => other !== lang && hasLocaleFileSuffix(file, other),
+    );
+  }
+
+  return hasLocaleFileSuffix(file, lang);
+}
+
 /**
  * Resolve the real URL of every translation of a docs page.
  *
@@ -23,7 +63,7 @@ export function getDocLanguageVariants(slugs: string[]): LanguageVariant[] {
 
   for (const lang of i18n.languages) {
     const page = source.getPage(slugs, lang);
-    if (!page) continue;
+    if (!page || !isTranslationFor(page, lang)) continue;
     const meta = localeMetadata[lang];
     if (!meta) continue;
 

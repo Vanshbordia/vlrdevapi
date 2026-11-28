@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { localeRootAlternates } from '@/lib/seo-i18n';
 import { canonicalUrl } from '@/lib/shared';
 import { Faq } from '@/components/landing/faq';
 import { ModuleShowcase } from '@/components/landing/module-showcase';
@@ -10,7 +11,9 @@ import { LatestPosts } from '@/components/landing/home/latest-posts';
 import { FinalCta } from '@/components/landing/home/final-cta';
 
 export const metadata: Metadata = {
-  alternates: { canonical: canonicalUrl('/') },
+  // Keep the canonical URL and add the return hreflang links so the translated
+  // home pages' `en` alternates are reciprocal (Google requires both sides).
+  alternates: { canonical: canonicalUrl('/'), ...localeRootAlternates() },
 };
 
 export default function LandingPage() {

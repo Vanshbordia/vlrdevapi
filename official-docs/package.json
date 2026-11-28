@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
+    "postbuild": "node scripts/localize-static-404.mjs",
     "dev": "next dev",
     "start": "serve out",
     "snapshot": "cd .. && uv run official-docs/scripts/sync-landing-snapshot.py",
