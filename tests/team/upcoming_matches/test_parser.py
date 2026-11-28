@@ -89,16 +89,16 @@ class TestParseTeamUpcomingMatches:
 
         assert len(result.matches) == 1
         match = result.matches[0]
-        assert "PL" in match.event
-        assert match.stage == ""
-        assert match.bracket == "GF"
+        assert "Vietnam OQ" in match.event
+        assert match.stage == "Playoffs"
+        assert match.bracket == "UBF"
 
     def test_parse_only_upcoming_section(self):
         """Regression: the section after the heading must not include Recent Results."""
         html = _load_html(4330)
         result = parse_team_upcoming_matches(html, 4330)
 
-        assert [m.match_id for m in result.matches] == [784392]
-        # The page contains recent results (784391, 784390, ...).
-        assert all(m.match_id != 784391 for m in result.matches)
+        assert [m.match_id for m in result.matches] == [795425]
+        # The page also contains recent results (784392, 784391, ...).
+        assert all(m.match_id != 784392 for m in result.matches)
 

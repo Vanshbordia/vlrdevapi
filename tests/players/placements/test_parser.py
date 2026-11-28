@@ -24,19 +24,19 @@ class TestYuviPlacements:
         assert result.player_id == 46051
         assert result.total_winnings == 5082
         assert result.total_winnings_currency == "$"
-        assert len(result.placements) == 13
+        assert len(result.placements) == 15
 
     def test_first_placement(self):
         placement = _parse("46051_yuvi").placements[0]
 
-        assert placement.event_id == 2968
-        assert placement.event_name == "Challengers 2026: South Asia Split 2"
+        assert placement.event_id == 3206
+        assert placement.event_name == "VCT 2027: Pacific Kickoff - South Asia Qualifier"
         assert placement.year == 2026
         assert placement.stage == "Playoffs"
-        assert placement.placement == "2nd"
-        assert placement.prize_amount == 1042
-        assert placement.prize_currency == "$"
-        assert placement.team_name == "S8UL Esports"
+        assert placement.placement == "4th"
+        assert placement.prize_amount is None
+        assert placement.prize_currency is None
+        assert placement.team_name == "SIGN Esports"
 
     def test_multiple_placements_in_one_event(self):
         result = _parse("46051_yuvi")

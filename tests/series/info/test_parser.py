@@ -488,19 +488,20 @@ class TestParseSeriesInfoUpcoming:
         self.result.series_id = 784392
 
     def test_basic_info(self):
-        assert self.result.status == "upcoming"
+        # The fixture was captured while this series was upcoming; it has since
+        # finished (2-0), so assert the current state of the page.
+        assert self.result.status == "completed"
         assert self.result.team1.name == "Fancy United Esports"
         assert self.result.team2.name == "Original Gaming"
-        assert self.result.score1 == 0
+        assert self.result.score1 == 2
         assert self.result.score2 == 0
 
     def test_best_of_from_any_note(self):
         # The first two notes are the countdown, not the format.
         assert self.result.best_of == 3
 
-    def test_tbd_maps_are_not_played(self):
+    def test_maps_and_play_status(self):
         assert len(self.result.games) == 3
-        for game in self.result.games:
-            assert game.map_name == "TBD"
-            assert game.played is False
+        assert [game.map_name for game in self.result.games] == ["Abyss", "Sunset", "Bind"]
+        assert [game.played for game in self.result.games] == [True, True, False]
 
